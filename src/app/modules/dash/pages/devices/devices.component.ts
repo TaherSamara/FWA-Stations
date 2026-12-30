@@ -3,6 +3,7 @@ import { Component } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import * as FileSaver from 'file-saver';
+import { Subscription } from 'rxjs';
 import { AuthService } from 'src/app/modules/auth/services/auth.service';
 import { DeviceType, getDeviceTypeTab, PermissionCode } from 'src/app/modules/dash/models';
 import { ApiService } from '../../services/api.service';
@@ -24,6 +25,7 @@ export class DevicesComponent {
   readonly size: number = 10000;
   totalCount: number;
   totalRecords: number;
+  private listRequest?: Subscription;
   deviceType: DeviceType;
 
   // Permissions
@@ -54,7 +56,9 @@ export class DevicesComponent {
       .set('page', 1)
       .set('type', this.deviceType);
 
-    this.httpService
+    // Cancel the previous request so its late response can't overwrite this one
+    this.listRequest?.unsubscribe();
+    this.listRequest = this.httpService
       .list(
         this.api.devices.list,
         { params },

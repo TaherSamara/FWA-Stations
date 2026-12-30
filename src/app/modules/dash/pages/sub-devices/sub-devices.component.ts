@@ -2,6 +2,7 @@ import { HttpParams } from '@angular/common/http';
 import { Component, HostListener } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { Subscription } from 'rxjs';
 import { AuthService } from 'src/app/modules/auth/services/auth.service';
 import { DeviceType, getDeviceTypeTab, PermissionCode } from 'src/app/modules/dash/models';
 import { ApiService } from '../../services/api.service';
@@ -31,6 +32,7 @@ export class SubDevicesComponent {
   readonly size: number = 10000;
   totalCount: number;
   totalRecords: number;
+  private listRequest?: Subscription;
 
   // Actions menu (rendered fixed to the viewport so it never gets clipped by the table's scroll container)
   activeMenuSubDevice: any = null;
@@ -99,7 +101,9 @@ export class SubDevicesComponent {
       params = params.set('device_id', this.selectedDeviceId);
     }
 
-    this.httpService
+    // Cancel the previous request so its late response can't overwrite this one
+    this.listRequest?.unsubscribe();
+    this.listRequest = this.httpService
       .list(
         this.api.subDevices.list,
         { params },

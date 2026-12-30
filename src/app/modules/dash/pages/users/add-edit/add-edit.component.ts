@@ -17,6 +17,7 @@ export class AddEditUsersComponent {
   form: FormGroup;
   submitted: boolean = false;
   imageFile: File | null = null;
+  createdPassword: string | null = null; // shown once after adding a user
 
   // Permissions
   permissionsByCategory: { [category: string]: Permission[] } = {};
@@ -59,14 +60,6 @@ export class AddEditUsersComponent {
         this.selectedPermissions = this.user.permissions.map((p: any) => {
           // Ensure we get a number, not a string
           return Number(p.permission_id || p.id);
-        });
-      } else if (!this.user) {
-        // If adding new user, select all permissions by default
-        this.selectedPermissions = [];
-        Object.values(grouped).forEach((permissions: Permission[]) => {
-          permissions.forEach((permission) => {
-            this.selectedPermissions.push(permission.id);
-          });
         });
       }
     });
@@ -162,13 +155,27 @@ export class AddEditUsersComponent {
       this.httpService.action(url, formData, 'addEditAction').subscribe({
         next: (res: any) => {
           if (res.success) {
-            this.activeModal.close();
             this.toastrsService.Showsuccess(res.msg || res.msg);
+            if (res.data?.password) {
+              // Keep the modal open so the admin can copy the password
+              this.createdPassword = res.data.password;
+            } else {
+              this.activeModal.close();
+            }
           } else {
             this.toastrsService.Showerror(res.msg || res.msg);
           }
         },
       });
+    }
+  }
+
+  dismiss() {
+    // The user was already added, so close (not dismiss) to refresh the list
+    if (this.createdPassword) {
+      this.activeModal.close();
+    } else {
+      this.activeModal.dismiss();
     }
   }
 

@@ -5,10 +5,20 @@
         </div>
         <h4 class="modal-title mb-0">{{ user ? 'Edit User' : 'Add New User' }}</h4>
     </div>
-    <button type="button" class="btn-close" (click)="activeModal.dismiss()"></button>
+    <button type="button" class="btn-close" (click)="dismiss()"></button>
 </div>
 
-<div class="modal-body edit-body">
+<div class="modal-body edit-body" *ngIf="createdPassword">
+    <div class="edit-section">
+        <div class="edit-section-title"><i class="fe fe-lock me-2"></i>Initial Password</div>
+        <p class="mb-2">Send this password to <b>{{ f.Email.value }}</b>. It will not be shown again.</p>
+        <input type="text" class="form-control font-monospace" readonly [value]="createdPassword"
+            aria-label="Initial password" #passwordInput (focus)="passwordInput.select()">
+        <small class="text-muted">The user can change it after signing in.</small>
+    </div>
+</div>
+
+<div class="modal-body edit-body" *ngIf="!createdPassword">
     <form [formGroup]="form">
         <!-- User Information -->
         <div class="edit-section mb-3">
@@ -93,8 +103,14 @@
     </form>
 </div>
 
-<div class="modal-footer p-3">
-    <button type="button" class="btn btn-sm btn-light" (click)="activeModal.dismiss()">
+<div class="modal-footer p-3" *ngIf="createdPassword">
+    <button type="button" class="btn btn-sm btn-primary" (click)="dismiss()">
+        <i class="fe fe-check me-2"></i>Done
+    </button>
+</div>
+
+<div class="modal-footer p-3" *ngIf="!createdPassword">
+    <button type="button" class="btn btn-sm btn-light" (click)="dismiss()">
         <i class="fe fe-x me-3"></i>Cancel
     </button>
     <button type="button" class="btn btn-sm btn-primary" (click)="submit()"

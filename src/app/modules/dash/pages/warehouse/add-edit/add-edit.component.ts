@@ -59,34 +59,32 @@ export class AddEditWarehouseComponent {
   submit() {
     this.submitted = true;
     if (this.form.valid) {
-      const formData = new FormData();
-
       if (this.isFullEdit) {
         // Full edit
-        formData.append('device_type', this.f.DeviceType.value);
-        formData.append('serial_number', this.f.SerialNumber.value);
-        formData.append('source_location', this.f.SourceLocation.value || '');
-        // Only include line code and notes if user has permission
-        if (
-          this.authService.hasPermission(
-            PermissionCode.UPDATE_CUSTOMER_LINE_CODE,
-          )
-        ) {
-          formData.append(
-            'customer_line_code',
-            this.f.CustomerLineCode?.value || '',
-          );
-          formData.append('notes', this.f.Notes?.value || '');
-        }
-        if (this.f.AssignedUserId.value) {
-          formData.append('assigned_user_id', this.f.AssignedUserId.value);
-        }
+        const canUpdateLineCode = this.authService.hasPermission(
+          PermissionCode.UPDATE_CUSTOMER_LINE_CODE,
+        );
+        const requestData = {
+          device_type: this.f.DeviceType.value,
+          serial_number: this.f.SerialNumber.value,
+          source_location: this.f.SourceLocation.value || '',
+          // Without the permission the fields are hidden: send the current values so they are not cleared
+          customer_line_code:
+            (canUpdateLineCode
+              ? this.f.CustomerLineCode.value
+              : this.device?.customer_line_code) || '',
+          notes:
+            (canUpdateLineCode ? this.f.Notes.value : this.device?.notes) || '',
+          assigned_user_id: this.f.AssignedUserId.value
+            ? +this.f.AssignedUserId.value
+            : null,
+        };
 
         let url = this.device
           ? this.api.warehouse.edit(this.device.id)
           : this.api.warehouse.add;
 
-        this.httpService.action(url, formData, 'addEditAction').subscribe({
+        this.httpService.action(url, requestData, 'addEditAction').subscribe({
           next: (res: any) => {
             if (res.success) {
               this.activeModal.close();
@@ -139,7 +137,7 @@ export class AddEditWarehouseComponent {
           this.device ? this.device.source_location : '',
         ),
         AssignedUserId: new FormControl(
-          this.device ? this.device.assigned_user_id : null,
+          this.device?.assigned_user?.id ?? null,
         ),
       };
 

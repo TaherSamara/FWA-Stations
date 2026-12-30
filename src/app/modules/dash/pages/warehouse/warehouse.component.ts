@@ -1,6 +1,7 @@
 import { HttpParams } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { Subscription } from 'rxjs';
 import { AuthService } from 'src/app/modules/auth/services/auth.service';
 import { PermissionCode } from 'src/app/modules/dash/models';
 import { ApiService } from '../../services/api.service';
@@ -23,6 +24,7 @@ export class WarehouseComponent {
   size: number = 10;
   totalCount: number;
   totalRecords: number;
+  private listRequest?: Subscription;
 
   // Permissions
   PermissionCode = PermissionCode;
@@ -49,7 +51,9 @@ export class WarehouseComponent {
       .set('size', this.size)
       .set('page', this.page);
 
-    this.httpService
+    // Cancel the previous request so its late response can't overwrite this one
+    this.listRequest?.unsubscribe();
+    this.listRequest = this.httpService
       .list(
         this.api.warehouse.list,
         { params },

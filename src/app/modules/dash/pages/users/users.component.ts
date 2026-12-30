@@ -1,6 +1,7 @@
 import { HttpParams } from '@angular/common/http';
 import { Component, HostListener } from '@angular/core';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
+import { Subscription } from 'rxjs';
 import { AuthService } from 'src/app/modules/auth/services/auth.service';
 import { PermissionCode } from 'src/app/modules/dash/models';
 import { ApiService } from '../../services/api.service';
@@ -23,6 +24,7 @@ export class UsersComponent {
   size: number = 10;
   totalCount: number;
   totalRecords: number;
+  private listRequest?: Subscription;
 
   // Permissions
   PermissionCode = PermissionCode;
@@ -52,7 +54,9 @@ export class UsersComponent {
       .set('size', this.size)
       .set('page', this.page);
 
-    this.httpService
+    // Cancel the previous request so its late response can't overwrite this one
+    this.listRequest?.unsubscribe();
+    this.listRequest = this.httpService
       .list(this.api.users.list, { params }, withLoader ? 'usersList' : '')
       .subscribe({
         next: (res: any) => {
@@ -75,6 +79,9 @@ export class UsersComponent {
     const modalRef = this.modalService.open(AddEditUsersComponent, {
       size: 'xl',
       centered: true,
+      // The new password is shown once here, so don't close on an outside click or Esc
+      backdrop: 'static',
+      keyboard: false,
     });
     modalRef.result.then(
       () => this.list(1, false),
